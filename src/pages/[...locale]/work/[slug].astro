@@ -1,0 +1,103 @@
+---
+/**
+ * /work/<category>/  → category page (always built, so Google can index it)
+ * /work/<project>/   → project page
+ * Same under /es/ and /ca/. A project folder must not be named like a category.
+ */
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import RunHead from '../../../components/RunHead.astro';
+import WorkListing from '../../../components/WorkListing.astro';
+import { CATEGORIES, SITE } from '../../../config/site';
+import { getProjects, categoryLabel, contextLabel, statusLabel, projectNumber, type Project } from '../../../lib/content';
+import { href, langParams, t, type Lang } from '../../../i18n/ui';
+
+export async function getStaticPaths() {
+  const catIds = CATEGORIES.map((c) => c.id as string);
+  const paths = [];
+  for (const { locale, lang } of langParams()) {
+    const projects = await getProjects(lang);
+    const clash = projects.find((p) => catIds.includes(p.id));
+    if (clash) throw new Error(`Project folder "${clash.id}" has the same name as a category. Rename the folder.`);
+    for (const c of CATEGORIES) {
+      paths.push({ params: { locale, slug: c.id }, props: { lang, kind: 'category' as const, category: c.id, projects: projects.filter((p) => p.data.categories.includes(c.id)) } });
+    }
+    projects.forEach((p, i) => {
+      paths.push({ params: { locale, slug: p.id }, props: { lang, kind: 'project' as const, project: p, prev: projects[i + 1], next: projects[i - 1] } });
+    });
+  }
+  return paths;
+}
+
+const props = Astro.props as
+  | { lang: Lang; kind: 'category'; category: string; projects: Project[] }
+  | { lang: Lang; kind: 'project'; project: Project; prev?: Project; next?: Project };
+const lang = props.lang;
+const ui = t(lang);
+
+let Content: any = null;
+if (props.kind === 'project') ({ Content } = await render(props.project.source));
+const d = props.kind === 'project' ? props.project.data : null;
+const meta = d ? [
+  [ui.meta.year, String(d.year)],
+  [ui.meta.category, d.categories.map((c) => categoryLabel(c, lang)).join(', ')],
+  [ui.meta.context, contextLabel(d.context, lang)],
+  [ui.meta.institution, d.institution],
+  [ui.meta.location, d.location],
+  [ui.meta.area, d.area],
+  [ui.meta.status, d.status ? statusLabel(d.status, lang) : ''],
+  [ui.meta.role, d.role],
+  [ui.meta.team, d.team],
+].filter(([, v]) => v) as [string, string][] : [];
+const bodyLang = props.kind === 'project' && props.project.contentLang !== lang ? props.project.contentLang : undefined;
+---
+{props.kind === 'category' && (
+  <Base title={`${categoryLabel(props.category, lang)} — ${ui.nav.work}`} description={`${categoryLabel(props.category, lang)} — ${SITE.name}.`}>
+    <WorkListing projects={props.projects} heading={`${categoryLabel(props.category, lang)}.`} current={props.category} />
+  </Base>
+)}
+
+{props.kind === 'project' && d && (
+  <Base
+    title={d.title}
+    description={d.summary}
+    image={d.cover}
+    jsonLd={{ '@context': 'https://schema.org', '@type': 'CreativeWork', name: d.title, description: d.summary, dateCreated: String(d.year), inLanguage: lang, creator: { '@type': 'Person', name: SITE.author }, url: new URL(Astro.url.pathname, Astro.site).href }}
+  >
+    <article>
+      <header class="wrap page-head">
+        <RunHead items={[{ text: `${projectNumber(props.project)} — ${ui.nav.work}`, href: href('/work/', lang) }, { text: d.categories.map((c) => categoryLabel(c, lang)).join(' · ') }, { text: `${contextLabel(d.context, lang)} · ${d.year}` }]} />
+        <div class="grid" style="margin-top: 40px">
+          <h1 class="h1" style="grid-column: 1 / 11">{d.title} {d.draft && <span class="draft-badge">Draft</span>}</h1>
+        </div>
+        <div class="grid" style="margin-top: 40px; align-items: start">
+          <p class="lead" style="grid-column: 1 / 7">{d.summary}</p>
+          <dl class="meta-list" style="grid-column: 8 / 13">
+            {meta.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+          </dl>
+        </div>
+      </header>
+      <div class="cover-full wrap">
+        <div class="media" data-reveal style={`view-transition-name: cover-${props.project.id}`}>
+          <Image src={d.cover} alt={d.coverAlt} widths={[640, 1024, 1600, 2400]} sizes="100vw" loading="eager" />
+        </div>
+      </div>
+      {bodyLang && <p class="wrap caption untranslated">{ui.notTranslated}</p>}
+      <div class="body" lang={bodyLang}>
+        <Content />
+      </div>
+    </article>
+
+    <nav class="wrap" aria-label={ui.moreProjects}>
+      <div class="grid pager">
+        <div style="grid-column: 1 / 7">
+          {props.prev && <a href={href(`/work/${props.prev.id}/`, lang)}><span class="label">← {projectNumber(props.prev)}</span><p class="h2">{props.prev.data.title}</p></a>}
+        </div>
+        <div style="grid-column: 7 / 13">
+          {props.next && <a href={href(`/work/${props.next.id}/`, lang)}><span class="label">{projectNumber(props.next)} →</span><p class="h2">{props.next.data.title}</p></a>}
+        </div>
+      </div>
+    </nav>
+  </Base>
+)}

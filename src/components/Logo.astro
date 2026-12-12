@@ -1,0 +1,18 @@
+---
+/**
+ * AOC Studio wordmark (vector, traced from the brand logo set in The Seasons).
+ * The drawing is defined once per page in <LogoSymbol /> (Base layout)
+ * and reused here. Colour follows the CSS `color` of the parent.
+ * To replace it: put the new SVG in src/assets/logo.svg.
+ */
+import logo from '../assets/logo.svg?raw';
+import { SITE } from '../config/site';
+import { href, langFromPath, t } from '../i18n/ui';
+interface Props { class?: string }
+const { class: cls = '' } = Astro.props;
+const lang = langFromPath(Astro.url.pathname);
+const viewBox = logo.match(/viewBox="([^"]+)"/)?.[1] ?? '0 0 100 20';
+---
+<a href={href('/', lang)} class:list={['logo', cls]} aria-label={`${SITE.name} — ${t(lang).home}`}>
+  <svg viewBox={viewBox} aria-hidden="true" focusable="false"><use href="#sm-logo" /></svg>
+</a>

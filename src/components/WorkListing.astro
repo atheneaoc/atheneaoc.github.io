@@ -1,0 +1,94 @@
+---
+/** Work listing used by /work/ and each category page. */
+import { Image } from 'astro:assets';
+import RunHead from './RunHead.astro';
+import ProjectFigure from './ProjectFigure.astro';
+import { SITE, CATEGORIES } from '../config/site';
+import { categoryLabel, contextLabel, projectNumber, pad2, type Project } from '../lib/content';
+import { href, langFromPath, plural, t } from '../i18n/ui';
+interface Props { projects: Project[]; heading: string; current?: string }
+const { projects, heading, current } = Astro.props;
+const lang = langFromPath(Astro.url.pathname);
+const ui = t(lang);
+---
+<section class="wrap page-head" aria-labelledby="work-h">
+  <RunHead items={[{ text: ui.nav.work }, { text: plural(projects.length, ui.project, ui.projects) }, { text: current ? ui.allWork : '', href: current ? href('/work/', lang) : undefined }]} />
+  <h1 id="work-h" class="title">{heading}</h1>
+
+  <div class="grid" style="margin-top: 56px; align-items: end; row-gap: 16px">
+    <nav aria-label={ui.categories} style="grid-column: 1 / 10">
+      <ul class="category-list">
+        <li><a href={href('/work/', lang)} aria-current={!current ? 'page' : undefined}>{ui.all}</a></li>
+        {CATEGORIES.map((c, i) => (
+          <li><a href={href(`/work/${c.id}/`, lang)} aria-current={current === c.id ? 'page' : undefined}><sup class="num">{pad2(i + 1)}</sup>{c.label[lang]}</a></li>
+        ))}
+      </ul>
+    </nav>
+    {projects.length > 0 && (
+      <div class="view-toggle hide-m" style="grid-column: 10 / 13; justify-content: flex-end" role="group" aria-label={ui.view}>
+        <button type="button" aria-pressed="true" data-view="images">{ui.images}</button>
+        <button type="button" aria-pressed="false" data-view="index">{ui.indexView}</button>
+      </div>
+    )}
+  </div>
+
+  {projects.length === 0 && (
+    <div class="empty-state grid">
+      <p class="label muted" style="grid-column: 1 / 4">{ui.inPreparation}</p>
+      <p class="lead" style="grid-column: 4 / 11">{ui.categoryEmpty} <a class="link" href={`https://instagram.com/${SITE.instagram}`} rel="me noopener">@{SITE.instagram}</a>.</p>
+    </div>
+  )}
+
+  {projects.length > 0 && (
+    <>
+      <div data-view-panel="images" class="grid stagger">
+        {projects.map((p, i) => <ProjectFigure project={p} eager={i === 0} />)}
+      </div>
+      <div data-view-panel="index" hidden>
+        <div class="index-table">
+          <div class="index-head" aria-hidden="true"><span>No.</span><span>{ui.nav.work}</span><span>{ui.meta.category}</span><span>{ui.meta.year}</span><span>{ui.meta.context}</span></div>
+          {projects.map((p) => (
+            <a class="index-row" href={href(`/work/${p.id}/`, lang)} data-preview>
+              <span class="num muted">{projectNumber(p)}</span>
+              <span class="t">{p.data.title}</span>
+              <span>{p.data.categories.map((c) => categoryLabel(c, lang)).join(', ')}</span>
+              <span class="num">{p.data.year}</span>
+              <span>{contextLabel(p.data.context, lang)}</span>
+              <template><Image src={p.data.cover} alt="" width={560} /></template>
+            </a>
+          ))}
+        </div>
+      </div>
+      <div class="cursor-preview" aria-hidden="true" data-cursor-preview></div>
+    </>
+  )}
+</section>
+
+<script>
+  // Images / Index toggle (remembered for the visit).
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-view]');
+  const panels = document.querySelectorAll<HTMLElement>('[data-view-panel]');
+  const show = (view: string) => {
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+    panels.forEach((p) => (p.hidden = p.dataset.viewPanel !== view));
+    try { sessionStorage.setItem('sm-view', view); } catch {}
+  };
+  buttons.forEach((b) => b.addEventListener('click', () => show(b.dataset.view!)));
+  try { const saved = sessionStorage.getItem('sm-view'); if (saved && buttons.length) show(saved); } catch {}
+
+  // Image that follows the cursor over index rows (mouse only).
+  const preview = document.querySelector<HTMLElement>('[data-cursor-preview]');
+  if (preview && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    document.querySelectorAll<HTMLAnchorElement>('[data-preview]').forEach((row) => {
+      row.addEventListener('mouseenter', () => {
+        const tpl = row.querySelector('template');
+        preview.innerHTML = tpl ? tpl.innerHTML : '';
+        preview.classList.add('is-on');
+      });
+      row.addEventListener('mouseleave', () => preview.classList.remove('is-on'));
+      row.addEventListener('mousemove', (e) => {
+        preview.style.transform = `translate(${e.clientX + 24}px, ${e.clientY - 120}px)`;
+      });
+    });
+  }
+</script>

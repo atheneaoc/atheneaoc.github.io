@@ -1,0 +1,47 @@
+---
+/**
+ * Footer: contact block (all pages except Contact) + colophon.
+ * The legal link appears once src/content/pages/legal.md is published.
+ */
+import Logo from './Logo.astro';
+import RunHead from './RunHead.astro';
+import LangSwitch from './LangSwitch.astro';
+import { SITE, getNav } from '../config/site';
+import { getPage } from '../lib/content';
+import { href, langFromPath, t } from '../i18n/ui';
+interface Props { compact?: boolean }
+const { compact = false } = Astro.props;
+const lang = langFromPath(Astro.url.pathname);
+const ui = t(lang);
+const home = await getPage('home', lang);
+const legal = await getPage('legal', lang);
+const showLegal = legal && !legal.data.draft;
+const nav = getNav(lang);
+---
+<footer class:list={['site-footer', { 'footer-compact': compact }]}>
+  {!compact && (
+    <section aria-labelledby="footer-contact">
+      <RunHead items={[{ text: ui.contact, id: 'footer-contact' }, { text: SITE.location }]} />
+      <p class="contact-lead statement">{home?.data.contactLead ?? ui.writeStudio}</p>
+      {SITE.email
+        ? <a class="contact-email" href={`mailto:${SITE.email}`}>{SITE.email}</a>
+        : <a class="contact-email" href={`https://instagram.com/${SITE.instagram}`} rel="me noopener">@{SITE.instagram}</a>}
+      <div class="contact-social">
+        {SITE.email && <a href={`https://instagram.com/${SITE.instagram}`} rel="me noopener">@{SITE.instagram} ↗</a>}
+        {SITE.linkedin && <a href={SITE.linkedin} rel="me noopener">LinkedIn ↗</a>}
+      </div>
+    </section>
+  )}
+  <div class="grid colophon">
+    <Logo />
+    <p style="grid-column: 6 / 8">{SITE.tagline}<br /><span class="muted">{ui.description}</span></p>
+    <ul style="grid-column: 8 / 10; list-style: none; padding: 0">
+      {nav.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+    </ul>
+    <div class="muted" style="grid-column: 10 / 13">
+      <p>© {new Date().getFullYear()} {SITE.name}<br />{SITE.location}
+      {showLegal && <><br /><a href={href('/legal/', lang)} style="color: var(--paper)">{ui.legal}</a></>}</p>
+      <LangSwitch class="footer-lang" />
+    </div>
+  </div>
+</footer>

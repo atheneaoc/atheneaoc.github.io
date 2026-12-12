@@ -1,0 +1,43 @@
+---
+/** ISSUE — cover, presentation and table of contents. */
+import Base from '../../../../layouts/Base.astro';
+import RunHead from '../../../../components/RunHead.astro';
+import IssueCover from '../../../../components/IssueCover.astro';
+import ArticleList from '../../../../components/ArticleList.astro';
+import { getArticles, getIssues, issueArticles, issueLabel, paragraphs, type Issue } from '../../../../lib/content';
+import { formatDate, href, langParams, plural, t, type Lang } from '../../../../i18n/ui';
+
+export async function getStaticPaths() {
+  const paths = [];
+  for (const { locale, lang } of langParams()) {
+    const issues = await getIssues(lang);
+    issues.forEach((i) => paths.push({ params: { locale, issue: i.id }, props: { lang, issue: i } }));
+  }
+  return paths;
+}
+const { lang, issue } = Astro.props as { lang: Lang; issue: Issue };
+const ui = t(lang);
+const articles = await getArticles(lang);
+const issues = await getIssues(lang);
+const list = issueArticles(issue, articles);
+const d = issue.data;
+---
+<Base title={`${issueLabel(issue, lang)} — ${d.title}`} description={paragraphs(issue.body)[0] || d.subtitle} image={d.coverImage}>
+  <section class="band-rose" style="margin-top: 0" aria-labelledby="issue-h">
+    <RunHead items={[{ text: 'Journal', href: href('/journal/', lang) }, { text: issueLabel(issue, lang) }, { text: d.status === 'in-preparation' ? ui.inPreparation : (d.date ? formatDate(d.date, lang) : '') }]} />
+    <div class="grid" style="margin-top: 56px; align-items: start">
+      <div style="grid-column: 1 / 6"><IssueCover issue={issue} /></div>
+      <div style="grid-column: 7 / 13">
+        <h1 id="issue-h" class="title" style="margin-top: 0">{d.title}.</h1>
+        <div class="paras mt-m">{paragraphs(issue.body).map((p) => <p class="lead">{p}</p>)}</div>
+        <p class="label mt-m">{d.subtitle}</p>
+      </div>
+    </div>
+  </section>
+  <section class="wrap section" aria-labelledby="contents">
+    <RunHead items={[{ text: ui.contents, id: 'contents' }, { text: '' }, { text: plural(list.length, ui.article, ui.articles) }]} />
+    {list.length > 0
+      ? <div class="mt-m"><ArticleList list={list} all={articles} issues={issues} showDek /></div>
+      : <div class="empty-state"><p class="lead">{ui.issueEmpty}</p></div>}
+  </section>
+</Base>

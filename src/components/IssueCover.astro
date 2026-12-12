@@ -1,0 +1,20 @@
+---
+/** Typographic magazine cover for a Journal issue. */
+import { Image } from 'astro:assets';
+import { issueLabel, type Issue } from '../lib/content';
+import { langFromPath, t } from '../i18n/ui';
+interface Props { issue: Issue; href?: string }
+const { issue, href } = Astro.props;
+const lang = langFromPath(Astro.url.pathname);
+const d = issue.data;
+const Tag = href ? 'a' : 'div';
+---
+<Tag href={href} class:list={['issue-cover', { 'has-image': d.coverImage }]} aria-label={href ? `${issueLabel(issue, lang)}: ${d.title}` : undefined}>
+  {d.coverImage && <Image src={d.coverImage} alt={d.coverAlt ?? ''} widths={[600, 1000]} sizes="(max-width: 819px) 100vw, 40vw" />}
+  <div class="top label"><span>{t(lang).journalName}</span><span>{issueLabel(issue, lang)}</span></div>
+  <div>
+    <div class="city">{d.title}</div>
+    {d.nativeTitle && <div class="native" lang={d.nativeLang}>{d.nativeTitle}</div>}
+  </div>
+  <div class="bottom"><span>{d.subtitle}</span>{d.status === 'in-preparation' && <span>{t(lang).inPreparation}</span>}</div>
+</Tag>

@@ -1,0 +1,25 @@
+---
+/** One project in a staggered composition: image + number, title, metadata. */
+import { Image } from 'astro:assets';
+import { categoryLabel, contextLabel, projectNumber, type Project } from '../lib/content';
+import { href, langFromPath } from '../i18n/ui';
+interface Props { project: Project; eager?: boolean; showContext?: boolean }
+const { project, eager = false, showContext = true } = Astro.props;
+const lang = langFromPath(Astro.url.pathname);
+const d = project.data;
+const meta = [d.categories.map((c) => categoryLabel(c, lang)).join(', '), showContext ? contextLabel(d.context, lang) : null, d.year]
+  .filter(Boolean).join(' · ');
+---
+<article>
+  <a href={href(`/work/${project.id}/`, lang)}>
+    <div class="media" data-reveal style={`view-transition-name: cover-${project.id}`}>
+      <Image src={d.cover} alt={d.coverAlt} widths={[480, 800, 1200, 1600]} sizes="(max-width: 819px) 100vw, 60vw" loading={eager ? 'eager' : 'lazy'} />
+    </div>
+    <div class="project-meta">
+      <span class="num muted">{projectNumber(project)}</span>
+      <span class="t">{d.title}</span>
+      {d.draft && <span class="draft-badge">Draft</span>}
+      <span class="m">{meta}</span>
+    </div>
+  </a>
+</article>

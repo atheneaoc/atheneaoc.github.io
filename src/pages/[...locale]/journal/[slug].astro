@@ -1,0 +1,72 @@
+---
+/** JOURNAL ARTICLE — any length, from a short note to a long feature. */
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import RunHead from '../../../components/RunHead.astro';
+import { SITE } from '../../../config/site';
+import { getArticles, getIssues, articleNumber, formatLabel, topicLabel, issueLabel, type Article } from '../../../lib/content';
+import { formatDate, href, langParams, t, type Lang } from '../../../i18n/ui';
+
+export async function getStaticPaths() {
+  const paths = [];
+  for (const { locale, lang } of langParams()) {
+    const articles = await getArticles(lang);
+    articles.forEach((a, i) => paths.push({ params: { locale, slug: a.id }, props: { lang, article: a, prev: articles[i + 1], next: articles[i - 1] } }));
+  }
+  return paths;
+}
+const { lang, article, prev, next } = Astro.props as { lang: Lang; article: Article; prev?: Article; next?: Article };
+const ui = t(lang);
+const all = await getArticles(lang);
+const issues = await getIssues(lang);
+const issue = issues.find((i) => i.id === article.data.issue);
+const d = article.data;
+const { Content } = await render(article.source);
+const number = articleNumber(article, all, issues);
+const url = new URL(Astro.url.pathname, Astro.site).href;
+const bodyLang = article.contentLang !== lang ? article.contentLang : undefined;
+---
+<Base
+  title={d.title}
+  description={d.dek}
+  image={d.cover}
+  type="article"
+  jsonLd={{ '@context': 'https://schema.org', '@type': 'Article', headline: d.title, description: d.dek, datePublished: d.date.toISOString(), inLanguage: lang, author: { '@type': 'Person', name: SITE.author }, publisher: { '@type': 'Organization', name: SITE.name }, mainEntityOfPage: url }}
+>
+  <article>
+    <header class="wrap page-head">
+      <RunHead items={[{ text: `${number} — Journal`, href: href('/journal/', lang) }, { text: formatLabel(d.format, lang) }, issue ? { text: `${issueLabel(issue, lang)} — ${issue.data.title}`, href: href(`/journal/issues/${issue.id}/`, lang) } : { text: formatDate(d.date, lang) }]} />
+      <div class="grid" style="margin-top: 40px">
+        <h1 class="h1" style="grid-column: 1 / 11">{d.title} {d.draft && <span class="draft-badge">Draft</span>}</h1>
+        <p class="lead" style="grid-column: 4 / 11; margin-top: 32px">{d.dek}</p>
+      </div>
+      <dl class="meta-list" style="margin-top: 40px">
+        <div><dt>{ui.published}</dt><dd><time datetime={d.date.toISOString()}>{formatDate(d.date, lang)}</time></dd></div>
+        {d.place && <div><dt>{ui.place}</dt><dd>{d.place}</dd></div>}
+        <div><dt>{ui.topics}</dt><dd>{d.topics.map((tp, i) => <>{i > 0 && ', '}<a href={href(`/journal/topics/${tp}/`, lang)}>{topicLabel(tp, lang)}</a></>)}</dd></div>
+        {d.photoCredit && <div><dt>{ui.photographs}</dt><dd>{d.photoCredit}</dd></div>}
+      </dl>
+    </header>
+    <div class="cover-full wrap">
+      <div class="media" data-reveal style={`view-transition-name: cover-${article.id}`}>
+        <Image src={d.cover} alt={d.coverAlt} widths={[640, 1024, 1600, 2400]} sizes="100vw" loading="eager" />
+      </div>
+    </div>
+    {bodyLang && <p class="wrap caption untranslated">{ui.notTranslated}</p>}
+    <div class="body" lang={bodyLang}>
+      <Content />
+    </div>
+  </article>
+
+  <nav class="wrap" aria-label={ui.moreArticles}>
+    <div class="grid pager">
+      <div style="grid-column: 1 / 7">
+        {prev && <a href={href(`/journal/${prev.id}/`, lang)}><span class="label">← {articleNumber(prev, all, issues)}</span><p class="h2">{prev.data.title}</p></a>}
+      </div>
+      <div style="grid-column: 7 / 13">
+        {next && <a href={href(`/journal/${next.id}/`, lang)}><span class="label">{articleNumber(next, all, issues)} →</span><p class="h2">{next.data.title}</p></a>}
+      </div>
+    </div>
+  </nav>
+</Base>

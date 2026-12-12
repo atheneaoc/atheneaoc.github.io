@@ -1,0 +1,34 @@
+---
+/** TOPIC — built only for topics that have at least one article. */
+import Base from '../../../../layouts/Base.astro';
+import RunHead from '../../../../components/RunHead.astro';
+import ArticleList from '../../../../components/ArticleList.astro';
+import { FEATURES, TOPICS } from '../../../../config/site';
+import { getArticles, getIssues, topicLabel, type Article } from '../../../../lib/content';
+import { href, langParams, plural, t, type Lang } from '../../../../i18n/ui';
+
+export async function getStaticPaths() {
+  if (!FEATURES.journalTopics) return [];
+  const paths = [];
+  for (const { locale, lang } of langParams()) {
+    const articles = await getArticles(lang);
+    for (const tp of TOPICS) {
+      const list = articles.filter((a) => a.data.topics.includes(tp.id));
+      if (list.length) paths.push({ params: { locale, topic: tp.id }, props: { lang, list } });
+    }
+  }
+  return paths;
+}
+const { topic } = Astro.params;
+const { lang, list } = Astro.props as { lang: Lang; list: Article[] };
+const ui = t(lang);
+const all = await getArticles(lang);
+const issues = await getIssues(lang);
+---
+<Base title={`${topicLabel(topic!, lang)} — Journal`} description={`Journal — ${topicLabel(topic!, lang)}.`}>
+  <section class="wrap page-head" aria-labelledby="topic-h">
+    <RunHead items={[{ text: 'Journal', href: href('/journal/', lang) }, { text: ui.topic }, { text: plural(list.length, ui.article, ui.articles) }]} />
+    <h1 id="topic-h" class="title">{topicLabel(topic!, lang)}.</h1>
+    <div class="mt-l"><ArticleList list={list} all={all} issues={issues} showDek /></div>
+  </section>
+</Base>

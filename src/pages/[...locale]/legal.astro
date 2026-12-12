@@ -1,0 +1,27 @@
+---
+/** LEGAL — built in each language whose legal file has no `draft: true`. */
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import RunHead from '../../components/RunHead.astro';
+import { getPage } from '../../lib/content';
+import { langParams, t, type Lang } from '../../i18n/ui';
+
+export async function getStaticPaths() {
+  const paths = [];
+  for (const { locale, lang } of langParams()) {
+    const page = await getPage('legal', lang);
+    if (page && !page.data.draft) paths.push({ params: { locale }, props: { lang } });
+  }
+  return paths;
+}
+const { lang } = Astro.props as { lang: Lang };
+const page = (await getPage('legal', lang))!;
+const { Content } = await render(page);
+---
+<Base title={page.data.title} description={page.data.description}>
+  <section class="wrap page-head" aria-labelledby="legal-h">
+    <RunHead items={[{ text: t(lang).legalShort }]} />
+    <h1 id="legal-h" class="h1" style="margin-top: 40px">{page.data.title}</h1>
+    <div class="grid" style="margin-top: 48px"><div class="prose" style="grid-column: 4 / 11"><Content /></div></div>
+  </section>
+</Base>

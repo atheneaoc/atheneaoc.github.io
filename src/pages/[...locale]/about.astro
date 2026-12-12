@@ -1,0 +1,64 @@
+---
+/** ABOUT — texts in src/content/pages/about.md (EN), about.es.md, about.ca.md. */
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import RunHead from '../../components/RunHead.astro';
+import { SITE } from '../../config/site';
+import { getPage, pad2 } from '../../lib/content';
+import { langParams, t, type Lang } from '../../i18n/ui';
+
+export function getStaticPaths() {
+  return langParams().map(({ locale, lang }) => ({ params: { locale }, props: { lang } }));
+}
+const { lang } = Astro.props as { lang: Lang };
+const ui = t(lang);
+const page = (await getPage('about', lang))!;
+const d = page.data;
+const { Content } = await render(page);
+---
+<Base title={ui.nav.about} description={d.description} image={d.portrait} jsonLd={{ '@context': 'https://schema.org', '@type': 'Person', name: SITE.author, jobTitle: 'Interior design student', address: { '@type': 'PostalAddress', addressLocality: SITE.location }, sameAs: [`https://instagram.com/${SITE.instagram}`, SITE.linkedin].filter(Boolean) }}>
+  <section class="wrap page-head" aria-labelledby="about-h">
+    <RunHead items={[{ text: ui.nav.about }, { text: SITE.location }, { text: ui.description }]} />
+    <h1 id="about-h" class="title">{ui.aboutTitle}</h1>
+    <div class="grid" style="margin-top: 64px; align-items: start">
+      <div style="grid-column: 1 / 5">
+        {d.portrait
+          ? <div class="media r-4x5" data-reveal><Image src={d.portrait} alt={d.portraitAlt ?? ''} widths={[480, 800, 1200]} sizes="(max-width: 819px) 100vw, 30vw" /></div>
+          : <div class="placeholder r-4x5" role="img" aria-label={ui.portraitToCome}>{ui.portraitToCome}</div>}
+      </div>
+      <div class="prose statement" style="grid-column: 6 / 13">
+        <Content />
+      </div>
+    </div>
+  </section>
+
+  {d.education && (
+    <section class="wrap section" aria-labelledby="education">
+      <RunHead items={[{ text: `01 — ${ui.education}`, id: 'education' }]} />
+      <ul class="services-list mt-m" style="list-style: none; padding: 0">
+        {d.education.map((e) => (
+          <li class="grid">
+            <span class="h2" style="grid-column: 1 / 8">{e.title}</span>
+            <span class="muted" style="grid-column: 8 / 11">{e.place}</span>
+            <span class="muted ta-r" style="grid-column: 11 / 13">{e.years}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  {d.interests && (
+    <section class="wrap section" aria-labelledby="interests">
+      <RunHead items={[{ text: `02 — ${ui.interests}`, id: 'interests' }]} />
+      <ol class="grid mt-m" style="list-style: none; padding: 0; row-gap: 28px">
+        {d.interests.map((item, i) => (
+          <li class="process-item half-m" style="grid-column: span 4">
+            <div class="n num" aria-hidden="true">{pad2(i + 1)}</div>
+            <h3 style="margin-top: 24px">{item}</h3>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )}
+</Base>

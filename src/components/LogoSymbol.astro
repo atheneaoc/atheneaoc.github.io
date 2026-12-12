@@ -1,0 +1,9 @@
+---
+/** Defines the logo drawing once, hidden, so every <Logo /> can reuse it. */
+import logo from '../assets/logo.svg?raw';
+const d = logo.match(/ d="([^"]+)"/)?.[1] ?? '';
+const viewBox = logo.match(/viewBox="([^"]+)"/)?.[1] ?? '0 0 100 20';
+---
+<svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+  <symbol id="sm-logo" viewBox={viewBox}><path fill="currentColor" fill-rule="evenodd" d={d} /></symbol>
+</svg>

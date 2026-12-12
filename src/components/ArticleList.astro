@@ -1,0 +1,20 @@
+---
+/** Numbered list of Journal articles, separated by hairlines. */
+import { articleNumber, formatLabel, topicLabel, type Article, type Issue } from '../lib/content';
+import { href, langFromPath } from '../i18n/ui';
+interface Props { list: Article[]; all: Article[]; issues: Issue[]; showDek?: boolean }
+const { list, all, issues, showDek = false } = Astro.props;
+const lang = langFromPath(Astro.url.pathname);
+---
+<ol class="article-list">
+  {list.map((a) => (
+    <li>
+      <a href={href(`/journal/${a.id}/`, lang)}>
+        <span class="n num small">{articleNumber(a, all, issues)}</span>
+        <span class="t">{a.data.title}{a.data.draft && <> <span class="draft-badge">Draft</span></>}</span>
+        <span class="m">{formatLabel(a.data.format, lang)} · {topicLabel(a.data.topics[0], lang)}</span>
+        {showDek && <span class="d">{a.data.dek}</span>}
+      </a>
+    </li>
+  ))}
+</ol>

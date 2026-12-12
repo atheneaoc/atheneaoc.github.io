@@ -1,0 +1,70 @@
+---
+/** JOURNAL — current issue, all articles, past issues and topics. */
+import Base from '../../../layouts/Base.astro';
+import RunHead from '../../../components/RunHead.astro';
+import IssueCover from '../../../components/IssueCover.astro';
+import ArticleList from '../../../components/ArticleList.astro';
+import { FEATURES, TOPICS } from '../../../config/site';
+import { getArticles, getIssues, issueArticles, issueLabel, topicLabel, paragraphs } from '../../../lib/content';
+import { href, langParams, plural, t, type Lang } from '../../../i18n/ui';
+
+export function getStaticPaths() {
+  return langParams().map(({ locale, lang }) => ({ params: { locale }, props: { lang } }));
+}
+const { lang } = Astro.props as { lang: Lang };
+const ui = t(lang);
+const articles = await getArticles(lang);
+const issues = await getIssues(lang);
+const current = issues[0];
+const currentList = current ? issueArticles(current, articles) : [];
+const pastIssues = issues.slice(1);
+const topics = TOPICS.filter((tp) => articles.some((a) => a.data.topics.includes(tp.id)));
+---
+<Base title="Journal" description={ui.journalMeta}>
+  <section class="wrap page-head" aria-labelledby="journal-h">
+    <RunHead items={[{ text: 'Journal' }, { text: plural(articles.length, ui.article, ui.articles) }, { text: plural(issues.length, ui.issue, ui.issues) }]} />
+    <h1 id="journal-h" class="title">{ui.journalTitle}</h1>
+    <p class="lead mt-m" style="max-width: 42rem">{ui.journalIntro}</p>
+  </section>
+
+  {current && (
+    <section class="band-rose" aria-labelledby="current-issue">
+      <RunHead items={[{ text: ui.currentIssue, id: 'current-issue' }, { text: '' }, { text: `${issueLabel(current, lang)} — ${current.data.title}` }]} />
+      <div class="grid" style="margin-top: 56px; align-items: start">
+        <div style="grid-column: 1 / 6"><IssueCover issue={current} href={href(`/journal/issues/${current.id}/`, lang)} /></div>
+        <div style="grid-column: 7 / 13">
+          <div class="paras">{paragraphs(current.body).map((p) => <p class="lead">{p}</p>)}</div>
+          {currentList.length > 0
+            ? <div class="mt-l"><ArticleList list={currentList} all={articles} issues={issues} showDek /></div>
+            : <p class="mt-m small">{ui.firstArticles}</p>}
+          <a href={href(`/journal/issues/${current.id}/`, lang)} class="arrow-link mt-m">{ui.openIssue} {issueLabel(current, lang)} →</a>
+        </div>
+      </div>
+    </section>
+  )}
+
+  {articles.length > 0 && (
+    <section class="wrap section" aria-labelledby="all-articles">
+      <RunHead items={[{ text: ui.allArticles, id: 'all-articles' }, { text: '' }, { text: ui.newestFirst }]} />
+      <div class="mt-m"><ArticleList list={articles} all={articles} issues={issues} showDek /></div>
+    </section>
+  )}
+
+  {pastIssues.length > 0 && (
+    <section class="wrap section" aria-labelledby="past-issues">
+      <RunHead items={[{ text: ui.pastIssues, id: 'past-issues' }]} />
+      <div class="grid" style="margin-top: 40px; row-gap: 40px">
+        {pastIssues.map((i) => <div style="grid-column: span 4"><IssueCover issue={i} href={href(`/journal/issues/${i.id}/`, lang)} /></div>)}
+      </div>
+    </section>
+  )}
+
+  {FEATURES.journalTopics && topics.length > 0 && (
+    <section class="wrap section" aria-labelledby="topics">
+      <RunHead items={[{ text: ui.topics, id: 'topics' }]} />
+      <ul class="category-list mt-m">
+        {topics.map((tp) => <li><a href={href(`/journal/topics/${tp.id}/`, lang)}>{topicLabel(tp.id, lang)}</a></li>)}
+      </ul>
+    </section>
+  )}
+</Base>

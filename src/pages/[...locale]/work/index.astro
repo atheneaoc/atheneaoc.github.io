@@ -1,0 +1,17 @@
+---
+/** WORK — all projects. Two views: images (staggered) or typographic index. */
+import Base from '../../../layouts/Base.astro';
+import WorkListing from '../../../components/WorkListing.astro';
+import { getProjects } from '../../../lib/content';
+import { langParams, t, type Lang } from '../../../i18n/ui';
+
+export function getStaticPaths() {
+  return langParams().map(({ locale, lang }) => ({ params: { locale }, props: { lang } }));
+}
+const { lang } = Astro.props as { lang: Lang };
+const ui = t(lang);
+const projects = await getProjects(lang);
+---
+<Base title={ui.nav.work} description={ui.workMeta}>
+  <WorkListing projects={projects} heading={ui.workTitle} />
+</Base>

@@ -1,0 +1,16 @@
+---
+/** One 404 page for the whole site, in the three languages. */
+import Base from '../layouts/Base.astro';
+import RunHead from '../components/RunHead.astro';
+---
+<Base title="Page not found" noindex compactFooter>
+  <section class="wrap page-head" aria-labelledby="nf-h">
+    <RunHead items={[{ text: '404' }, { text: 'Page not found' }]} />
+    <h1 id="nf-h" class="display" style="margin-top: 40px">Lost<br />in space.</h1>
+    <div class="grid" style="margin-top: 48px; row-gap: 20px">
+      <p class="lead" style="grid-column: 4 / 10">This page does not exist or has moved. <a class="link" href="/">Back to the home page →</a></p>
+      <p class="lead" style="grid-column: 4 / 10" lang="es">Esta página no existe o ha cambiado de dirección. <a class="link" href="/es/">Volver al inicio →</a></p>
+      <p class="lead" style="grid-column: 4 / 10" lang="ca">Aquesta pàgina no existeix o ha canviat d’adreça. <a class="link" href="/ca/">Tornar a l’inici →</a></p>
+    </div>
+  </section>
+</Base>

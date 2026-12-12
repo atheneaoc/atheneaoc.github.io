@@ -1,0 +1,17 @@
+---
+/** EN · ES · CA — links to the same page in each language. */
+import { LANGS, LANG_NAMES, href, langFromPath, stripLang, t } from '../i18n/ui';
+interface Props { class?: string }
+const { class: cls = '' } = Astro.props;
+const lang = langFromPath(Astro.url.pathname);
+const raw = stripLang(Astro.url.pathname);
+// The 404 page exists once: point each language to its home page instead.
+const path = /^\/404/.test(raw) ? '/' : raw;
+---
+<ul class:list={['lang-switch', cls]} aria-label={t(lang).language}>
+  {LANGS.map((l) => (
+    <li>
+      <a href={href(path, l)} hreflang={l} lang={l} aria-current={l === lang ? 'true' : undefined} title={LANG_NAMES[l].long}>{LANG_NAMES[l].short}</a>
+    </li>
+  ))}
+</ul>

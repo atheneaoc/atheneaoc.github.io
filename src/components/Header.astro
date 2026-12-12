@@ -1,0 +1,66 @@
+---
+/** Site header: logo, numbered navigation, language switch, full-screen menu on small screens. */
+import Logo from './Logo.astro';
+import LangSwitch from './LangSwitch.astro';
+import { getNav, SITE } from '../config/site';
+import { href, langFromPath, t } from '../i18n/ui';
+const lang = langFromPath(Astro.url.pathname);
+const ui = t(lang);
+const nav = getNav(lang);
+const path = Astro.url.pathname;
+const home = href('/', lang);
+const isCurrent = (h: string) => path === h || (h !== home && path.startsWith(h));
+---
+<header class="site-header" data-header>
+  <Logo />
+  <div class="header-right">
+    <nav aria-label={ui.mainNav}>
+      <ul class="nav-list">
+        {nav.map((item) => (
+          <li><a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}><span class="num">{item.n}</span>{item.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+    <LangSwitch class="hide-m" />
+    <button class="menu-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu" data-menu-open>{ui.menu}</button>
+  </div>
+</header>
+
+<dialog class="menu" id="menu" aria-label={ui.menu}>
+  <div class="menu-inner">
+    <div class="menu-top">
+      <Logo />
+      <button class="menu-close" type="button" data-menu-close>{ui.close}</button>
+    </div>
+    <ul class="menu-list">
+      {nav.map((item) => (
+        <li><a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}><span class="num">{item.n}</span>{item.label}</a></li>
+      ))}
+    </ul>
+    <div class="menu-foot">
+      <LangSwitch />
+      <a href={`https://instagram.com/${SITE.instagram}`} rel="me noopener">@{SITE.instagram}</a>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  const menu = document.getElementById('menu') as HTMLDialogElement | null;
+  const openBtn = document.querySelector<HTMLButtonElement>('[data-menu-open]');
+  const closeBtn = document.querySelector<HTMLButtonElement>('[data-menu-close]');
+  if (menu && openBtn) {
+    openBtn.addEventListener('click', () => { menu.showModal(); openBtn.setAttribute('aria-expanded', 'true'); });
+    closeBtn?.addEventListener('click', () => menu.close());
+    menu.addEventListener('close', () => { openBtn.setAttribute('aria-expanded', 'false'); openBtn.focus(); });
+    menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => menu.close()));
+  }
+
+  // Hide the header when scrolling down, show it when scrolling up.
+  const header = document.querySelector<HTMLElement>('[data-header]');
+  let last = window.scrollY;
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    header?.classList.toggle('is-hidden', y > last && y > 160);
+    last = y;
+  }, { passive: true });
+</script>

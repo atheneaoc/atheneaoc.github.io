@@ -1,0 +1,14 @@
+---
+/**
+ * Running head: the numbered label line that opens each section,
+ * like the folio of a magazine page. Pass up to three items.
+ */
+interface Item { text: string; href?: string; id?: string }
+interface Props { items: Item[]; class?: string }
+const { items, class: cls = '' } = Astro.props;
+---
+<div class:list={['runhead', cls]}>
+  {items.map((it) => it.href
+    ? <a href={it.href} id={it.id}>{it.text}</a>
+    : <span id={it.id}>{it.text}</span>)}
+</div>

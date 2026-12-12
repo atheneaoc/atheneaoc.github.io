@@ -1,0 +1,129 @@
+---
+/**
+ * HOME — /, /es/, /ca/
+ * Texts: src/content/pages/home.md (EN), home.es.md, home.ca.md.
+ * Selected Work = projects with `featured: true` (max 3).
+ * Journal = the most recent issue and its latest articles.
+ */
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import RunHead from '../../components/RunHead.astro';
+import ProjectFigure from '../../components/ProjectFigure.astro';
+import IssueCover from '../../components/IssueCover.astro';
+import ArticleList from '../../components/ArticleList.astro';
+import { SITE, CATEGORIES } from '../../config/site';
+import { getPage, getProjects, getArticles, getIssues, issueArticles, issueLabel, pad2, paragraphs } from '../../lib/content';
+import { href, langParams, t, type Lang } from '../../i18n/ui';
+
+export function getStaticPaths() {
+  return langParams().map(({ locale, lang }) => ({ params: { locale }, props: { lang } }));
+}
+const { lang } = Astro.props as { lang: Lang };
+const ui = t(lang);
+const home = (await getPage('home', lang))!;
+const h = home.data;
+const projects = await getProjects(lang);
+const featured = projects.filter((p) => p.data.featured).slice(0, 3);
+const articles = await getArticles(lang);
+const issues = await getIssues(lang);
+const currentIssue = issues[0];
+const latest = currentIssue ? issueArticles(currentIssue, articles).slice(0, 3) : articles.slice(0, 3);
+const counts = Object.fromEntries(CATEGORIES.map((c) => [c.id, projects.filter((p) => p.data.categories.includes(c.id)).length]));
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: SITE.name,
+  url: new URL(href('/', lang), SITE.url).href,
+  inLanguage: lang,
+  description: h.description,
+  author: { '@type': 'Person', name: SITE.author, address: { '@type': 'PostalAddress', addressLocality: SITE.location } },
+};
+---
+<Base description={h.description} jsonLd={jsonLd}>
+  <!-- 00 · Opening -->
+  <section class="wrap page-head" aria-labelledby="hero-title">
+    <RunHead items={[{ text: `00 — ${ui.index}` }, { text: SITE.location }, { text: ui.portfolioJournal }]} />
+    <div class="grid hero-grid">
+      <h1 id="hero-title" class="display" style="grid-column: 1 / 9">
+        {(h.heroLines ?? ['Spaces', 'in', 'motion.']).map((line, i) => <>{i > 0 && <br />}{line}</>)}
+      </h1>
+      <div style="grid-column: 9 / 13">
+        {h.heroImage
+          ? <div class="media r-4x5" data-reveal><Image src={h.heroImage} alt={h.heroImageAlt ?? ''} widths={[480, 800, 1200]} sizes="(max-width: 819px) 100vw, 30vw" loading="eager" /></div>
+          : <div class="placeholder r-4x5" role="img" aria-label={ui.imageToCome}>{ui.imageToCome}</div>}
+      </div>
+    </div>
+    <div class="grid" style="margin-top: 28px; align-items: baseline">
+      <p class="label muted" style="grid-column: 1 / 4">{SITE.name}</p>
+      <p class="lead" style="grid-column: 4 / 9">{ui.description}.</p>
+      {h.heroCaption && <p class="caption" style="grid-column: 9 / 13">Fig. 00 — {h.heroCaption}</p>}
+    </div>
+  </section>
+
+  <!-- 01 · Studio -->
+  <section class="wrap section" aria-labelledby="studio">
+    <RunHead items={[{ text: `01 — ${ui.studio}`, id: 'studio' }]} />
+    <div class="grid" style="margin-top: 48px">
+      <div class="intro" style="grid-column: 4 / 11" data-reveal="fade">
+        {paragraphs(h.intro).map((p, i) => <p class={i === 0 ? 'statement' : 'lead'}>{p}</p>)}
+      </div>
+      <a href={href('/about/', lang)} class="arrow-link" style="grid-column: 4 / 8; justify-self: start; margin-top: 36px">{ui.aboutLink}</a>
+    </div>
+  </section>
+
+  <!-- 02 · Selected Work -->
+  <section class="wrap section" aria-labelledby="work-title">
+    <RunHead items={[{ text: `02 — ${ui.selectedWork}` }, { text: '' }, { text: ui.viewAllWork, href: href('/work/', lang) }]} />
+    <h2 id="work-title" class="title">{ui.workTitle}</h2>
+    {featured.length > 0
+      ? <div class="grid stagger">{featured.map((p, i) => <ProjectFigure project={p} eager={i === 0} />)}</div>
+      : <div class="empty-state grid">
+          <p class="label muted" style="grid-column: 1 / 4">{ui.inPreparation}</p>
+          <p class="lead" style="grid-column: 4 / 11">{ui.workEmpty} <a class="link" href={`https://instagram.com/${SITE.instagram}`} rel="me noopener">@{SITE.instagram}</a>.</p>
+        </div>}
+    <div class="grid" style="margin-top: 120px; padding-top: 20px; border-top: 1px solid var(--rule)">
+      <span class="label muted" style="grid-column: 1 / 4">{ui.categories}</span>
+      <ul class="category-list" style="grid-column: 4 / 13">
+        {CATEGORIES.map((c, i) => (
+          <li><a href={href(`/work/${c.id}/`, lang)}><sup class="num">{pad2(i + 1)}</sup>{c.label[lang]}{counts[c.id] > 0 && <span class="muted small"> ({counts[c.id]})</span>}</a></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- 03 · Journal -->
+  {currentIssue && (
+    <section class="band-rose" aria-labelledby="journal-title">
+      <RunHead items={[{ text: '03 — Journal' }, { text: '' }, { text: `${issueLabel(currentIssue, lang)} — ${currentIssue.data.title}` }]} />
+      <h2 id="journal-title" class="title">{ui.journalTitle}</h2>
+      <div class="grid" style="margin-top: 56px; align-items: start">
+        <div style="grid-column: 1 / 6"><IssueCover issue={currentIssue} href={href(`/journal/issues/${currentIssue.id}/`, lang)} /></div>
+        <div style="grid-column: 7 / 13">
+          <div class="paras">{paragraphs(currentIssue.body).map((p) => <p class="lead">{p}</p>)}</div>
+          {latest.length > 0
+            ? <div class="mt-l"><ArticleList list={latest} all={articles} issues={issues} /></div>
+            : <p class="mt-m small">{ui.firstArticles}</p>}
+          <a href={href(`/journal/issues/${currentIssue.id}/`, lang)} class="arrow-link mt-m">{ui.readIssue} {issueLabel(currentIssue, lang)} →</a>
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- 04 · Process -->
+  {h.process && (
+    <section class="wrap section" aria-labelledby="process-title">
+      <RunHead items={[{ text: `04 — ${ui.process}` }, { text: '' }, { text: ui.processRight }]} />
+      <h2 id="process-title" class="title">{ui.processTitle}</h2>
+      <div class="grid" style="margin-top: 64px; align-items: start">
+        {h.process.map((step, i) => (
+          <div class="process-item half-m" style="grid-column: span 3" data-reveal="fade">
+            <div class="n num" aria-hidden="true">{pad2(i + 1)}</div>
+            <h3>{step.title}</h3>
+            <p>{step.text}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
+</Base>

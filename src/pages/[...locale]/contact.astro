@@ -1,0 +1,42 @@
+---
+/** CONTACT — email and links come from src/config/site.ts; text from contact.md / .es / .ca. */
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import RunHead from '../../components/RunHead.astro';
+import { SITE } from '../../config/site';
+import { getPage } from '../../lib/content';
+import { langParams, t, type Lang } from '../../i18n/ui';
+
+export function getStaticPaths() {
+  return langParams().map(({ locale, lang }) => ({ params: { locale }, props: { lang } }));
+}
+const { lang } = Astro.props as { lang: Lang };
+const ui = t(lang);
+const page = (await getPage('contact', lang))!;
+const { Content } = await render(page);
+const channels = [
+  SITE.email && { label: ui.email, text: SITE.email, href: `mailto:${SITE.email}` },
+  { label: 'Instagram', text: `@${SITE.instagram}`, href: `https://instagram.com/${SITE.instagram}` },
+  SITE.linkedin && { label: 'LinkedIn', text: SITE.linkedin.replace(/^https?:\/\/(www\.)?/, ''), href: SITE.linkedin },
+  { label: ui.basedIn, text: SITE.location },
+].filter(Boolean) as { label: string; text: string; href?: string }[];
+---
+<Base title={ui.nav.contact} description={page.data.description} compactFooter>
+  <section class="wrap page-head" aria-labelledby="contact-h">
+    <RunHead items={[{ text: ui.nav.contact }, { text: SITE.location }]} />
+    <h1 id="contact-h" class="title">{ui.contactTitle}</h1>
+    <div class="grid" style="margin-top: 56px">
+      <div class="prose statement" style="grid-column: 4 / 11"><Content /></div>
+    </div>
+    <ul class="mt-xl" style="list-style: none; padding: 0; border-bottom: 1px solid var(--rule)">
+      {channels.map((c) => (
+        <li class="grid" style="border-top: 1px solid var(--rule); padding: 24px 0; align-items: baseline">
+          <span class="label muted" style="grid-column: 1 / 4">{c.label}</span>
+          {c.href
+            ? <a class="h2" style="grid-column: 4 / 13; overflow-wrap: anywhere" href={c.href} rel={c.href.startsWith('http') ? 'me noopener' : undefined}>{c.text}</a>
+            : <span class="h2" style="grid-column: 4 / 13">{c.text}</span>}
+        </li>
+      ))}
+    </ul>
+  </section>
+</Base>
