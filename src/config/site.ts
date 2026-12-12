@@ -11,7 +11,7 @@ export const SITE = {
   name: 'AOC Studio',
   shortName: 'AOC Studio',
   /** Your domain, with https:// and no trailing slash. Used for SEO, sitemap and RSS. */
-  url: 'https://atheneaoc.github.io',
+  url: 'https://aocstudio.es',
   /** The brand slogan stays in English in every language. */
   tagline: 'Spaces in motion.',
   description: 'Interior design & spatial exploration',
